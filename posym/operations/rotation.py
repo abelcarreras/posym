@@ -50,10 +50,6 @@ class Rotation(Operation):
         if order <= 2:
             self._exp = abs(exp)
 
-        if self._order > 10:
-            print('ko', self._order)
-            exit()
-
     def __str__(self):
         axis_txt = '[{:8.3f} {:8.3f} {:8.3f}]'.format(*self._axis)
         return 'SymOp.Rotation {} {} order: {} exp: {} <{}>'.format(self._label, axis_txt, self._order, self._exp, hex(id(self)))

@@ -160,7 +160,7 @@ def get_operation_from_matrix_new(matrix, tol=1e-5):
         if abs(angle) < tol:
             return Reflection(label='*M', axis=main_axis)
 
-        f = Fraction(2*np.pi/angle).limit_denominator(5)
+        f = Fraction(2*np.pi/angle).limit_denominator(100)
         order = int(f.numerator)
         exp = int(sign * f.denominator)
 
