@@ -10,13 +10,6 @@ pages of this guide link here where relevant.
 Point Groups
 ------------
 
-- Generic groups are available only in these ranges: ``C{n}`` for 1 ≤ n ≤ 10;
-  ``C{n}v``, ``C{n}h``, ``D{n}``, ``D{n}h`` and ``D{n}d`` for 2 ≤ n ≤ 10; and
-  ``S{n}`` for even n with 4 ≤ n ≤ 20. See :doc:`point_groups`.
-- A group that needs a proper rotation of order larger than 10 (for example
-  ``C11`` or ``D12h``) prints ``ko 11`` (the order) and calls ``exit()``. A script
-  stops there with exit status 0, as if it had finished normally. Other labels
-  outside the ranges (``S3``, ``C1v``, ``D1``, ``C1h``, ...) raise an exception.
 - Linear groups (C\ :sub:`∞v`, D\ :sub:`∞h`) are not supported. A common
   alternative is to analyse linear molecules in a subgroup, such as C\ :sub:`2v`
   for C\ :sub:`∞v` and D\ :sub:`2h` for D\ :sub:`∞h`.
@@ -24,10 +17,6 @@ Point Groups
 Geometry and Orientation
 ------------------------
 
-- :attr:`~posym.SymmetryMolecule.opt_coordinates` rotates the molecule in the
-  wrong direction. Its result is aligned with the reference frame only when the
-  optimal rotation is its own inverse. :ref:`units-conventions` shows how to align
-  the coordinates.
 - With the default ``'hungarian'`` algorithm, the atomic permutations are not
   checked against the group. When the symmetrized structure built from them is not
   symmetric, PoSym emits an ``IncoherenceWarning`` and the CSM may be wrong. See
@@ -36,8 +25,6 @@ Geometry and Orientation
   n! permutations of the n atoms, whatever their labels. Its cost grows
   factorially, so it is practical only for small molecules. See
   :ref:`permutation-algorithms`.
-- The orientation cache can give the wrong orientation to structures with more
-  than 333 atoms analysed in the same session. See :doc:`configuration`.
 - In groups where the choice of axes is a convention, such as C\ :sub:`2v`, labels
   such as B\ :sub:`1` and B\ :sub:`2` can swap depending on the orientation of the
   input molecule. See :ref:`units-conventions`.
@@ -59,8 +46,7 @@ Functions, Orbitals and Wave Functions
   or the orbitals of an isolated atom, cannot be analysed:
   :class:`~posym.SymmetryGaussianLinear` raises
   ``Exception('No permutation has been defined in', ...)``.
-- :class:`~posym.SymmetrySingleDeterminant` needs at least one orbital. With both
-  orbital lists empty it fails with a NumPy ``AxisError``.
+- :class:`~posym.SymmetrySingleDeterminant` needs at least one orbital.
 - :class:`~posym.SymmetryMultiDeterminant` takes a single list of orbitals for both
   spins, so it supports only restricted orbitals (the same spatial orbitals for
   alpha and beta electrons).
