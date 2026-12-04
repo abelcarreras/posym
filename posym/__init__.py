@@ -568,8 +568,13 @@ class SymmetryMolecule(SymmetryObject):
 
     @property
     def opt_coordinates(self):
+        """
+        Coordinates in the reference frame of the point group: centred on the
+        symmetry center and rotated so the symmetry elements match the
+        character table (main axis along z).
+        """
         rotmol = R.from_euler('zyx', self._angles, degrees=True)
-        return rotmol.apply(self._coordinates)
+        return rotmol.inv().apply(self._coordinates)
 
     @property
     def symmetrized_coordinates(self):
