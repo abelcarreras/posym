@@ -24,8 +24,13 @@ Primitive Gaussians
    # Product of two Gaussians
    g_prod = g_s * g_px
 
-   # Integrate over all space
-   overlap = g_s.integrate
+   # Integrate the function over all space
+   integral = g_s.integrate
+
+   # Overlap of two functions: integral of their product
+   overlap = (g_s * g_s).integrate  # 1.0 (primitives are normalized)
+
+Positions (``center``) are given in Bohr, and exponents (``alpha``) in Bohr⁻².
 
 The :class:`PrimitiveGaussian` supports:
 
@@ -59,6 +64,11 @@ Contracted Basis Functions
 Linear combinations:
 
 .. code-block:: python
+
+   # STO-3G p_x contraction
+   pxa = PrimitiveGaussian(alpha=0.6363, l=[1, 0, 0])
+   pxb = PrimitiveGaussian(alpha=0.1479, l=[1, 0, 0])
+   pxc = PrimitiveGaussian(alpha=0.0481, l=[1, 0, 0])
 
    px = BasisFunction([pxa, pxb, pxc],
                       [0.1559, 0.6077, 0.3920])

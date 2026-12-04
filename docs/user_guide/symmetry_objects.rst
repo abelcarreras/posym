@@ -16,6 +16,7 @@ From an IR label:
 
    a1 = SymmetryObject.from_label(group='Td', rep='A1')
    e = SymmetryObject.from_label(group='Td', rep='E')
+   t1 = SymmetryObject.from_label(group='Td', rep='T1')
    t2 = SymmetryObject.from_label(group='Td', rep='T2')
 
 Direct Sum and Direct Product

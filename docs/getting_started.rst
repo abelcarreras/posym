@@ -21,15 +21,25 @@ Or from source:
 .. note::
 
    PoSym includes C extensions for Gaussian integrals and permutation
-   algorithms. These are compiled automatically during ``pip install``.
+   algorithms. ``pip`` installs a pre-built wheel when one exists for your
+   platform and Python version. Otherwise it compiles the extensions during
+   installation, which requires a C compiler.
 
 Dependencies
 ------------
 
+Required (installed automatically by ``pip``):
+
 - numpy
 - scipy
 - pandas
-- PyYAML
+
+Optional, needed only for specific features:
+
+- sympy: :func:`posym.tools.get_self_similarity`
+- PySCF or PyQchem: interfaces to electronic structure calculations
+  (see :doc:`user_guide/external_tools`)
+- matplotlib: plotting in some examples
 
 Quick Example
 -------------
@@ -44,9 +54,9 @@ direct products:
    pg = PointGroup(group='Td')
    print(pg)
 
-   a1 = SymmetryObject(group='Td', rep='A1')
-   t1 = SymmetryObject(group='Td', rep='T1')
-   e = SymmetryObject(group='Td', rep='E')
+   a1 = SymmetryObject.from_label(group='Td', rep='A1')
+   t1 = SymmetryObject.from_label(group='Td', rep='T1')
+   e = SymmetryObject.from_label(group='Td', rep='E')
 
    print('t1 * t1:', t1 * t1)
    print('t1 * e:', t1 * e)

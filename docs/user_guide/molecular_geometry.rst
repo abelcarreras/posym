@@ -42,12 +42,25 @@ point group, and :math:`N_G` is the group order.
 Orientation
 -----------
 
-The molecule's orientation is optimized to maximize the symmetry overlap.
-The optimal Euler angles (zyx convention) can be inspected:
+The orientation of the group's symmetry elements relative to the molecule is
+optimized to maximize the symmetry overlap. The molecule itself is not moved.
+The optimal angles can be inspected:
 
 .. code-block:: python
 
-   angles = sym.orientation_angles  # [pitch, yaw, roll] in degrees
+   angles = sym.orientation_angles  # rotations about z, y and x, in degrees
+
+The three angles, in degrees, define a rotation in SciPy's ``'zyx'`` convention
+(``scipy.spatial.transform.Rotation.from_euler('zyx', angles, degrees=True)``):
+the first angle is a rotation about z, the second about y and the third about x.
+You can pass the same angles as ``orientation_angles`` to other PoSym classes, so
+that different objects (geometry, normal modes, orbitals) are analysed with the
+same orientation of the symmetry elements.
+
+.. note::
+
+   The API reference labels these angles ``[pitch, yaw, roll]``. The order actually
+   used is z, y, x, as described here.
 
 The optimization uses a two-step procedure:
  1. Pre-scan over a uniform distribution of angles (Fibonacci sphere)
@@ -75,7 +88,14 @@ parameters:
    from posym.config import Configuration
    config = Configuration()
    config.algorithm = 'exact'        # brute-force permutation
-   config.scan_steps = 20            # finer pre-scan
+   config.scan_steps = 5             # finer pre-scan: 5° step instead of the default 10°
    config.fast_optimization = False  # full optimization
+
+``scan_steps`` is the angular step, in degrees, of the orientation pre-scan.
+Smaller values give a finer and slower scan: the default of 10° tests about 3,700
+orientations, 5° tests about 30,000, and 20° tests fewer than 500.
+
+``Configuration`` is a global singleton. Set its fields before creating the
+symmetry objects they should affect.
 
 See :ref:`permutation-algorithms` for details on the algorithm options.

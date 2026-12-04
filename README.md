@@ -1,7 +1,7 @@
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/abelcarreras/posym/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/abelcarreras/posym/blob/master/examples/colab_example.ipynb)
 [![PyPI version](https://badge.fury.io/py/posym.svg)](https://badge.fury.io/py/posym)
 [![Test and Deploy](https://github.com/abelcarreras/posym/actions/workflows/python-publish.yml/badge.svg?branch=master)](https://github.com/abelcarreras/posym/actions/workflows/python-publish.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.7261326.svg)](https://doi.org/10.5281/zenodo.7261326)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.7261325.svg)](https://doi.org/10.5281/zenodo.7261325)
 [![Documentation Status](https://app.readthedocs.org/projects/posym/badge/)](https://posym.readthedocs.io)
 
 <h1>
@@ -33,13 +33,26 @@ Requisites
 - numpy
 - scipy
 - pandas
-- yaml
+
+Optional, for specific features:
+- sympy (`posym.tools.get_self_similarity`)
+- PySCF or PyQchem (interfaces to electronic structure calculations)
+- matplotlib (plotting in some examples)
+
+Installation (`pip install posym`) compiles two small C extensions when no pre-built
+wheel is available for your platform and Python version, so a C compiler is required
+in that case.
 
 Supported Point Groups
 ----------------------
 `'Cs'`, `'Ci'`, `'C{n}'`, `'C{n}v'`, `'C{n}h'`, `'D{n}'`, `'D{n}h'`, `'D{n}d'`, `'I'`, `'Ih'`, `'O'`, `'Oh'`, `'S{n}'`, `'T'`, `'Td'`, `'Th'`
 
-where `'{n}'` is any integer representing a number of rotations, e.g., `'C2v'`.
+where `'{n}'` is the order of the main rotation axis, e.g., `'C2v'`:
+- `C{n}`: 1 ≤ n ≤ 10
+- `C{n}v`, `C{n}h`, `D{n}`, `D{n}h`, `D{n}d`: 2 ≤ n ≤ 10
+- `S{n}`: even n, 4 ≤ n ≤ 20
+
+Linear groups (C∞v, D∞h) are not supported.
 
 Use as a simple symmetry calculation
 ------------------------------------
@@ -52,10 +65,10 @@ from posym import PointGroup, SymmetryObject
 pg = PointGroup(group='Td')
 print(pg)
 
-a1 = SymmetryObject(group='Td', rep='A1')
-a2 = SymmetryObject(group='Td', rep='A2')
-e = SymmetryObject(group='Td', rep='E')
-t1 = SymmetryObject(group='Td', rep='T1')
+a1 = SymmetryObject.from_label(group='Td', rep='A1')
+a2 = SymmetryObject.from_label(group='Td', rep='A2')
+e = SymmetryObject.from_label(group='Td', rep='E')
+t1 = SymmetryObject.from_label(group='Td', rep='T1')
 
 print('t1 * t1:', t1 * t1)
 print('t1 * e:', t1 * e)
@@ -64,7 +77,7 @@ print('e * (e + a1):', e * (e + a1))
 
 Determine the symmetry of normal modes
 --------------------------------------
-Symmetry objects can be obtained from normal modes using `SymmetryModes`.
+Symmetry objects can be obtained from normal modes using `SymmetryNormalModes`.
 
 ```python
 from posym import SymmetryNormalModes
@@ -99,7 +112,7 @@ print('Total symmetry: ', sym_modes_gs)
 
 Determine the symmetry of a molecular geometry
 ----------------------------------------------
-Continuous symmetry measure (CSM) is obtained using `measure` method.
+Continuous symmetry measure (CSM) is obtained from the `measure` property.
 
 ```python
 from posym import SymmetryMolecule
@@ -124,11 +137,12 @@ print('Symmetry measure C4v : ', sym_geom.measure)
 
 Define basis set functions in gaussian basis
 --------------------------------------------
-Define basis function as linear combination of gaussian that act as normal python functions 
+Define basis function as linear combination of gaussian that act as normal python functions.
+Basis function centers are given in Bohr.
 ```python
 from posym.basis import PrimitiveGaussian, BasisFunction
 
-# Oxigen atom
+# Oxygen atom
 sa = PrimitiveGaussian(alpha=130.70932)
 sb = PrimitiveGaussian(alpha=23.808861)
 sc = PrimitiveGaussian(alpha=6.4436083)
@@ -264,8 +278,13 @@ print('Symmetry WF (excited state 2): ', sym_wf_excited_2)
 
 Compute the symmetry of wave functions defined as a Slater determinant
 ----------------------------------------------------------------------
-Use `SymmetryWaveFunction` class to determine the symmetry of a wave function
-from a set of occupied molecular orbitals defined as `BasisFunction` objects
+Use `SymmetrySingleDeterminant` class to determine the symmetry of a wave function
+from a set of occupied molecular orbitals defined as `BasisFunction` objects.
+
+The examples in this and the next section are for methane (Td). They assume `basis_set`
+(a list of `BasisFunction`) and `coefficients` (MO coefficients, `coefficients['alpha'][i]`
+for orbital *i*) from a methane calculation, obtained with PyQchem as in
+[examples/wf_multi_determinant.py](examples/wf_multi_determinant.py).
 
 ```python
 from posym import SymmetrySingleDeterminant
@@ -296,8 +315,8 @@ print('Configuration 2: ', wf_sym)  # A1 + E
 
 Compute the symmetry of multi-configurational wave functions
 ------------------------------------------------------
-Use `SymmetryWaveFunctionCI` class to determine the symmetry of multi-reference wave function
-(defined as a liner combination of Slater determinants) from a set of 
+Use `SymmetryMultiDeterminant` class to determine the symmetry of multi-reference wave function
+(defined as a linear combination of Slater determinants) from a set of 
 occupied molecular orbitals defined as `BasisFunction` objects and a *configurations* dictionary.
 
 ```python
@@ -412,14 +431,14 @@ for i, orbital_coeff in enumerate(mo_coefficients):
 
 ```
 
-Try an [interactive example](https://colab.research.google.com/github/abelcarreras/posym) in Google Colab
+Try an [interactive example](https://colab.research.google.com/github/abelcarreras/posym/blob/master/examples/colab_example.ipynb) in Google Colab
 
 Bibliography
 ------------
 This software is based on the theory described in the following works:
 
 Pinsky M, Dryzun C, Casanova D, Alemany P, Avnir D, J Comput Chem. 29:2712-21 (2008) [[link]](https://doi.org/10.1002/jcc.20990)  
-Pinsky M, Casanova D, Alemany P, Alvarez S, Avnir D, Dryzun C, Kizner Z, Sterkin A. J Comput Chem. 29:190-7 (2008) [[link]](https:///doi/10.1002/jcc.20772)  
+Pinsky M, Casanova D, Alemany P, Alvarez S, Avnir D, Dryzun C, Kizner Z, Sterkin A. J Comput Chem. 29:190-7 (2008) [[link]](https://doi.org/10.1002/jcc.20772)  
 Casanova D, Alemany P. Phys Chem Chem Phys. 12(47):15523–9 (2010) [[link]](https://doi.org/10.1039/C0CP01326A)  
 Casanova D, Alemany P, Falceto A, Carreras A, Alvarez S. J Comput Chem 34(15):1321–31 (2013) [[link]](https://doi.org/10.1002/jcc.23257)  
 A. Carreras, E. Bernuz, X. Marugan, M. Llunell, P. Alemany, Chem. Eur. J. 25, 673 – 691 (2019) [[link]](https://doi.org/10.1002/chem.201801682)
