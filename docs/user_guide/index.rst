@@ -13,3 +13,6 @@ User Guide
    orbital_symmetry
    wave_function_symmetry
    external_tools
+   units_conventions
+   configuration
+   limitations

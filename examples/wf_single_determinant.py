@@ -43,7 +43,7 @@ coordinates = [[ 0.00000, 0.0000000, -0.0808819],
                [-1.43262, 0.0000000, -1.2823700],
                [ 1.43262, 0.0000000, -1.2823700]]
 
-basis_set_test = get_basis_set(coordinates, basis)
+basis_set_test = get_basis_set(coordinates, basis, use_angstrom=False)  # coordinates are in Bohr
 
 
 symbols = ['O', 'H', 'H']
@@ -98,7 +98,7 @@ s2_H = BasisFunction([sa, sb, sc],
                      center=coordinates[2])
 
 basis_functions = [s_O, s2_O, px_O, py_O, pz_O, s_H, s2_H]
-# basis_functions = get_basis_set(coordinates, basis)
+# basis_functions = get_basis_set(coordinates, basis, use_angstrom=False)
 
 density_matrix = 0 * np.outer(mo_coefficients[0], mo_coefficients[0]) + \
                  0 * np.outer(mo_coefficients[1], mo_coefficients[1]) + \

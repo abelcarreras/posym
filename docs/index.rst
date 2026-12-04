@@ -15,6 +15,8 @@ as normal modes, wave functions, and electronic densities.
    theory/index
    api/index
    examples/index
+   citing
+   development
 
 Key Features
 ------------
@@ -33,7 +35,10 @@ Supported Point Groups
 ``Cs``, ``Ci``, ``C{n}``, ``C{n}v``, ``C{n}h``, ``D{n}``, ``D{n}h``,
 ``D{n}d``, ``I``, ``Ih``, ``O``, ``Oh``, ``S{n}``, ``T``, ``Td``, ``Th``
 
-where ``{n}`` is any integer (e.g. ``C2v``, ``D6h``).
+where ``{n}`` is the order of the main rotation axis (e.g. ``C2v``, ``D6h``),
+with 1 ≤ n ≤ 10 for ``C{n}``, 2 ≤ n ≤ 10 for the other ``C`` and ``D`` families,
+and even n from 4 to 20 for ``S{n}``. Linear groups are not supported. See
+:doc:`user_guide/point_groups` for details.
 
 Contact
 -------

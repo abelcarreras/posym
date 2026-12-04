@@ -28,12 +28,17 @@ print('n_atoms: ', mol_pyscf.natm)
 print('n_orbitals: ', mol_pyscf.nao)
 print('n_electrons: ', mol_pyscf.nelectron)
 
-geom_sym = SymmetryMolecule('c2v', mol_pyscf.atom_coords(), [mol_pyscf.atom_symbol(i) for i in range(mol_pyscf.natm)])
-print('geometry CSM: ', geom_sym.measure)
-print('geometry center: ', geom_sym.center)
+# Use coordinates in Angstrom: geom_sym.center is passed below as the "center"
+# argument of SymmetryGaussianLinear, which is expected in Angstrom
+# (mol_pyscf.atom_coords() without arguments returns Bohr)
+coordinates_angstrom = mol_pyscf.atom_coords(unit='Angstrom')
 
-print('\nmolecule')
-for i, c in enumerate(mol_pyscf.atom_coords()):
+geom_sym = SymmetryMolecule('c2v', coordinates_angstrom, [mol_pyscf.atom_symbol(i) for i in range(mol_pyscf.natm)])
+print('geometry CSM: ', geom_sym.measure)
+print('geometry center (Angstrom): ', geom_sym.center)
+
+print('\nmolecule (Angstrom)')
+for i, c in enumerate(coordinates_angstrom):
     print(mol_pyscf.atom_symbol(i), '{:10.5f} {:10.5f} {:10.5f}'.format(*c))
 
 basis_set = get_basis_set_pyscf(mol_pyscf)

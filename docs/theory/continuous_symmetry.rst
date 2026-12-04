@@ -1,9 +1,11 @@
 Continuous Symmetry Measures
 =============================
 
-PoSym implements the continuous symmetry measure (CSM) formalism
-introduced by Pinsky, Dryzun, Casanova, Alemany, and Avnir
-(:cite:t:`Pinsky2008`, :cite:t:`Pinsky2008b`).
+PoSym implements the continuous symmetry measure (CSM) formalism in the
+analytical form developed by Pinsky, Dryzun, Casanova, Alemany, Avnir and
+co-workers (J. Comput. Chem. 2008). Its extension to molecular orbitals and wave
+functions follows Casanova and Alemany (Phys. Chem. Chem. Phys. 2010). See
+:doc:`references` for the full list.
 
 Definition
 ----------

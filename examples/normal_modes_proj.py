@@ -71,13 +71,13 @@ sm_1 = SymmetryNormalModesProjection(group=group, coordinates=molecule_coor, mod
 print('m 1  : {:8.3f} [{:.3f}] : '.format(freqs[0], sm_1.measure), sm_1)
 
 sm_23 = SymmetryNormalModesProjection(group=group, coordinates=molecule_coor, modes=modes[1:3], symbols=molecule_symbols)
-print('m 2-3: {:8.3f} [{:.3f}] : '.format(freqs[0], sm_23.measure), sm_23)
+print('m 2-3: {:8.3f} [{:.3f}] : '.format(freqs[1], sm_23.measure), sm_23)
 
 sm_4 = SymmetryNormalModesProjection(group=group, coordinates=molecule_coor, modes=modes[3:4], symbols=molecule_symbols)
-print('m 4  : {:8.3f} [{:.3f}] : '.format(freqs[0], sm_4.measure), sm_4)
+print('m 4  : {:8.3f} [{:.3f}] : '.format(freqs[3], sm_4.measure), sm_4)
 
 sm_56 = SymmetryNormalModesProjection(group=group, coordinates=molecule_coor, modes=modes[4:6], symbols=molecule_symbols)
-print('m 5-6: {:8.3f} [{:.3f}] : '.format(freqs[0], sm_23.measure), sm_23)
+print('m 5-6: {:8.3f} [{:.3f}] : '.format(freqs[4], sm_56.measure), sm_56)
 
 print('\nTotal modes: ', sm)
 print('Total projection: ', sm_proj)
