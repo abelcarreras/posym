@@ -293,7 +293,7 @@ class SymmetryMolecule(SymmetryObject):
 
         :param fast_optimization: if True use only a subset of symmetry elements (for exact symmetry objets)
         :param scan_step: step angle (deg) use for the preliminary scan
-        :return:
+        :return: orientation angles list
         """
 
         hash_num = get_hash(self._coordinates, self._symbols, self._pg.label)
@@ -396,6 +396,51 @@ class SymmetryMolecule(SymmetryObject):
             print('Matrix representation:')
             print(np.round(op.matrix_representation, decimals=6))
             print()
+
+
+    def get_equivalent_atoms(self):
+        """
+        Get groups of symmetry-equivalent atoms.
+
+        Example:
+            [[0, 1, 2], [3, 4], [5]]
+
+        :return: List of lists containing symmetry-equivalent atom indices.
+        :rtype: list[list[int]]
+        """
+        operations = self.get_oriented_operations()
+
+        # Initialize disjoint sets
+        n_atoms = len(operations[0].permutation)
+        parent = list(range(n_atoms))
+
+        def find(i):
+            if parent[i] != i:
+                parent[i] = find(parent[i])
+            return parent[i]
+
+        def union(i, j):
+            root_i = find(i)
+            root_j = find(j)
+
+            if root_i != root_j:
+                parent[root_i] = root_j
+
+        # Merge atoms belonging to the same symmetry orbit
+        for op in operations:
+            permutation = op.permutation
+
+            for i, j in enumerate(permutation):
+                union(i, j)
+
+        # Build equivalence classes
+        equivalent_atoms = {}
+
+        for i in range(n_atoms):
+            root = find(i)
+            equivalent_atoms.setdefault(root, []).append(i)
+
+        return list(equivalent_atoms.values())
 
     def _generate_permutation_set(self, angles, force_reset=False):
 
