@@ -15,6 +15,8 @@ as normal modes, wave functions, and electronic densities.
    theory/index
    api/index
    examples/index
+   citing
+   development
 
 Key Features
 ------------

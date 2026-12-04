@@ -31,8 +31,9 @@ Primitive Gaussians
    overlap = (g_s * g_s).integrate  # 1.0 (primitives are normalized)
 
 Positions (``center``) are given in Bohr, and exponents (``alpha``) in Bohr⁻².
+See :ref:`units-conventions` for the units used by the other classes.
 
-The :class:`PrimitiveGaussian` supports:
+The :class:`~posym.basis.PrimitiveGaussian` class supports:
 
 - Arbitrary angular momentum ``l = [lx, ly, lz]``
 - Automatic normalization when ``normalize=True``

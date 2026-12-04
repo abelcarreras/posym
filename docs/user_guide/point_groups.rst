@@ -1,7 +1,7 @@
 Point Groups
 ============
 
-The :class:`~posym.PointGroup` class provides access to point group
+The :class:`~posym.pointgroup.PointGroup` class provides access to point group
 character tables and symmetry operations.
 
 Creating a Point Group
@@ -36,7 +36,8 @@ For generic groups, the character tables are generated programmatically.
 
    Linear groups (C∞v, D∞h) are not supported. Labels outside these ranges either
    raise an exception or, for groups that need a rotation of order larger than 10
-   (for example ``C11`` or ``D12h``), stop the Python interpreter.
+   (for example ``C11`` or ``D12h``), stop the Python interpreter. See
+   :ref:`limitations`.
 
 Group Properties
 ----------------

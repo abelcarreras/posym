@@ -85,6 +85,13 @@ of a single mode as a :class:`~posym.SymmetryObject`. The object itself represen
 projection onto all the modes passed to the class, and its
 :attr:`~posym.SymmetryObject.measure` is the CSM of that subspace.
 
+.. important::
+
+   The projection assumes that the modes are orthonormal (unit norm and mutually
+   orthogonal), as mass-weighted normal coordinates are. It does not check this, and
+   other modes give meaningless results. :class:`~posym.SymmetryNormalModes` does
+   not have this requirement. See :ref:`units-conventions`.
+
 Degenerate modes
 ~~~~~~~~~~~~~~~~
 

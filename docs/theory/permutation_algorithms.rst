@@ -75,8 +75,9 @@ and the set maximizing the totally symmetric character is selected.
 For each generator, the exact method goes through all :math:`n!` permutations of
 the :math:`n` atoms, keeps those that pass the label and orbit checks, and then
 evaluates every combination over the generators. The cost therefore grows
-factorially with the number of atoms. Use it only for small molecules, or reduce
-the search with ``label_tolerance`` (below).
+factorially with the number of atoms, so use it only for small molecules. A
+smaller ``label_tolerance`` (below) reduces the number of combinations that are
+evaluated, but not the :math:`n!` loop over permutations.
 
 Label Tolerance
 ---------------
