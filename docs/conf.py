@@ -5,6 +5,7 @@
 
 import os
 import sys
+from importlib.metadata import version as get_version, PackageNotFoundError
 
 sys.path.insert(0, os.path.abspath('..'))
 
@@ -12,7 +13,10 @@ sys.path.insert(0, os.path.abspath('..'))
 project = 'PoSym'
 copyright = '2024, Abel Carreras'
 author = 'Abel Carreras'
-release = '1.3.1'
+try:
+    release = get_version('posym')
+except PackageNotFoundError:
+    release = 'dev'
 
 # -- General configuration ---------------------------------------------------
 extensions = [
