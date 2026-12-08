@@ -3,7 +3,8 @@ __version__ = '1.3.3'
 
 from posym.tools import list_round, get_principal_axis_angles
 from posym.pointgroup import PointGroup
-from posym.basis import BasisFunction
+from posym.basis import BasisFunction, _pack_primitives
+from posym.integrals import _function_overlap, _primitive_overlap_matrix
 from posym.config import Configuration
 from posym.tools import uniform_euler_scan, collapse_limit, fibonacci_scan
 from posym.permutation import generate_permutation_set, PermutationSet, get_restricted_symbols
@@ -22,6 +23,73 @@ def get_hash(coordinates, symbols, group):
 
 
 ANGS_TO_AU = 1.8897259886
+
+
+def _orbital_overlap_matrices(orbitals, transformations):
+    """
+    Overlaps between orbitals under a list of 3x3 transformations. The orbitals of a
+    calculation share their primitives (they differ only in the coefficients), so the
+    overlaps are computed from one matrix of primitive overlaps per transformation,
+    S[a, b] = <g_a | M g_b>, as C S C^T. Private API.
+
+    :param orbitals: list of BasisFunction
+    :param transformations: list of 3x3 matrices
+    :return: list of arrays O, one per transformation, with O[i, j] = <orbitals[j] | M orbitals[i]>
+    """
+    index = {}
+    primitives = []
+    rows, columns, values = [], [], []
+    for i, orbital in enumerate(orbitals):
+        for primitive, coefficient in zip(orbital.primitive_gaussians, orbital.coefficients):
+            poly_coeff = np.asarray(primitive.poly_coeff)
+            key = (float(primitive.alpha), float(primitive.prefactor), np.asarray(primitive.center, dtype=float).tobytes(),
+                   poly_coeff.shape, poly_coeff.dtype.str, poly_coeff.tobytes())
+            if key not in index:
+                index[key] = len(primitives)
+                primitives.append(primitive)
+            rows.append(i)
+            columns.append(index[key])
+            values.append(coefficient)
+
+    coefficients = np.zeros((len(orbitals), len(primitives)))
+    np.add.at(coefficients, (rows, columns), values)
+    packed = _pack_primitives(primitives)
+
+    overlaps = []
+    for matrix in transformations:
+        primitive_overlaps = _primitive_overlap_matrix(packed, packed, matrix)
+        overlaps.append((coefficients @ primitive_overlaps @ coefficients.T).T)
+
+    return overlaps
+
+
+def _get_normalized_overlaps(orbitals, point_group, orientation):
+    """
+    Normalized overlap matrices between orbitals for every symmetry operation of a group:
+    matrix[i, j] = <orbital_j | R orbital_i> / (<i|i> <j|j>). Private API.
+
+    :param orbitals: list of BasisFunction
+    :param point_group: PointGroup
+    :param orientation: scipy Rotation with the orientation of the symmetry elements
+    :return: list with, for each operation class, the list of matrices of its sub-operations
+    """
+    transformations = [[op._get_transformation_matrix(orientation)
+                        for op in point_group.get_sub_operations(operation.label)]
+                       for operation in point_group.operations]
+
+    flat = [np.identity(3)] + [matrix for group in transformations for matrix in group]
+    overlaps = _orbital_overlap_matrices(orbitals, flat)
+
+    self_similarity = np.diag(overlaps[0])
+    normalization = np.outer(self_similarity, self_similarity)
+
+    grouped = []
+    n = 1
+    for group in transformations:
+        grouped.append([matrix / normalization for matrix in overlaps[n:n + len(group)]])
+        n += len(group)
+
+    return grouped
 
 
 class SymmetryObject:
@@ -812,13 +880,20 @@ class SymmetryGaussianLinear(SymmetryMolecule):
 
         rotmol = R.from_euler('zyx', self._angles, degrees=True)
 
-        self._self_similarity = (self._function * self._function).integrate
+        # pack the primitives once and compute <f | R f> in C for every operation
+        packed = _pack_primitives(self._function.primitive_gaussians)
+        coefficients = np.asarray(self._function.coefficients, dtype=float)
+
+        def get_overlap(matrix):
+            return _function_overlap(packed, coefficients, packed, coefficients, matrix)
+
+        self._self_similarity = get_overlap(np.identity(3))
 
         self._operator_measures = []
         for operation in self._pg.operations:
             operator_measures = []
             for op in self._pg.get_sub_operations(operation.label):
-                overlap = op.get_overlap_func(self._function, self._function, orientation=rotmol)
+                overlap = get_overlap(op._get_transformation_matrix(rotmol))
                 operator_measures.append(overlap/self._self_similarity)
 
             self._operator_measures.append(np.array(operator_measures))
@@ -872,37 +947,13 @@ class SymmetrySingleDeterminant(SymmetryMolecule):
 
         def get_overlaps(orbitals):
 
-            operator_overlaps_total = []
-            for i, a_orb in enumerate(orbitals):
-                overlap_row = []
-                for j, b_orb in enumerate(orbitals):
-                    self_similarity = (a_orb*a_orb).integrate * (b_orb*b_orb).integrate
-
-                    overlaps_list = []
-                    for operation in self._pg.operations:
-                        operator_overlaps = []
-                        for op in self._pg.get_sub_operations(operation.label):
-                            overlap = op.get_overlap_func(a_orb, b_orb, orientation=rotmol)
-                            operator_overlaps.append(overlap/self_similarity)
-
-                        operator_overlaps = np.array(operator_overlaps)
-                        # operator_overlaps = np.average(operator_overlaps, axis=0)
-                        overlaps_list.append(operator_overlaps)
-
-                    overlap_row.append(overlaps_list)
-                operator_overlaps_total.append(overlap_row)
+            # overlap matrices <orbital_j | R orbital_i> / (<i|i> <j|j>) of every sub-operation,
+            # grouped by operation class
+            overlaps_classes = _get_normalized_overlaps(orbitals, self._pg, rotmol)
 
             operator_overlaps = []
             for k in range(self._pg.n_ir):
-                multi_over = []
-                n_degenerate = len(operator_overlaps_total[0][0][k])
-                for m in range(n_degenerate):
-                    matrix = np.zeros((len(orbitals), len(orbitals)))
-                    for i in range(len(orbitals)):
-                        for j in range(len(orbitals)):
-                            matrix[i, j] = operator_overlaps_total[i][j][k][m]
-
-                    multi_over.append(np.linalg.det(matrix))
+                multi_over = [np.linalg.det(matrix) for matrix in overlaps_classes[k]]
                 operator_overlaps.append(np.array(multi_over, dtype=float))
 
             return operator_overlaps
@@ -990,37 +1041,13 @@ class SymmetryMultiDeterminant(SymmetryMolecule):
 
         def get_overlaps(orbitals, configurations):
 
-            operator_overlaps_total = []
-            for i, a_orb in enumerate(orbitals):
-                overlap_row = []
-                for j, b_orb in enumerate(orbitals):
-                    self_similarity = (a_orb*a_orb).integrate * (b_orb*b_orb).integrate
-
-                    overlaps_list = []
-                    for operation in self._pg.operations:
-                        operator_overlaps = []
-                        for op in self._pg.get_sub_operations(operation.label):
-                            overlap = op.get_overlap_func(a_orb, b_orb, orientation=rotmol)
-                            operator_overlaps.append(overlap/self_similarity)
-
-                        operator_overlaps = np.array(operator_overlaps)
-                        # operator_overlaps = np.average(operator_overlaps, axis=0)
-                        overlaps_list.append(operator_overlaps)
-
-                    overlap_row.append(overlaps_list)
-                operator_overlaps_total.append(overlap_row)
+            # overlap matrices <orbital_j | R orbital_i> / (<i|i> <j|j>) of every sub-operation,
+            # grouped by operation class
+            overlaps_classes = _get_normalized_overlaps(orbitals, self._pg, rotmol)
 
             operator_overlaps = []
             for k in range(self._pg.n_ir):
-                multi_over = []
-                n_degenerate = len(operator_overlaps_total[0][0][k])
-                for m in range(n_degenerate):
-                    matrix = np.zeros((len(orbitals), len(orbitals)))
-                    for i in range(len(orbitals)):
-                        for j in range(len(orbitals)):
-                            matrix[i, j] = operator_overlaps_total[i][j][k][m]
-
-                    multi_over.append(set_linear_combination(matrix, configurations))
+                multi_over = [set_linear_combination(matrix, configurations) for matrix in overlaps_classes[k]]
                 operator_overlaps.append(np.array(multi_over, dtype=float))
 
             return operator_overlaps

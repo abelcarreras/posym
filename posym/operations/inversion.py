@@ -1,5 +1,6 @@
 from posym.operations import Operation
 import numpy as np
+from posym.basis import _transformed_overlap
 
 
 def prepare_vector(positions, vector):
@@ -126,14 +127,11 @@ class Inversion(Operation):
 
         return operated_coor[self.permutation]
 
+    def _get_transformation_matrix(self, orientation=None):
+        return inversion()
+
     def get_overlap_func(self, op_function1, op_function2, orientation=None):
-
-        operation = inversion()
-
-        op_function_i = op_function1.copy()
-        op_function_i.apply_linear_transformation(operation)
-
-        return (op_function2*op_function_i).integrate
+        return _transformed_overlap(op_function2, op_function1, self._get_transformation_matrix(orientation))
 
     def apply_rotation(self, orientation):
         pass

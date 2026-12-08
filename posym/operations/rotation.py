@@ -2,6 +2,7 @@ from posym.operations import Operation
 from scipy.spatial.transform import Rotation as Rot
 from posym.tools import standardize_vector
 import numpy as np
+from posym.basis import _transformed_overlap
 
 
 def cache_rotation(func):
@@ -174,17 +175,13 @@ class Rotation(Operation):
 
         return operated_coor[self.permutation]
 
-    def get_overlap_func(self, op_function1, op_function2, orientation=None):
-
+    def _get_transformation_matrix(self, orientation=None):
         rotated_axis = self._axis if orientation is None else orientation.apply(self._axis)
-
         angle = 2 * np.pi / self._order * self._exp
-        operation = rotation(angle, rotated_axis)
+        return rotation(angle, rotated_axis)
 
-        fn_function_r = op_function1.copy()
-        fn_function_r.apply_linear_transformation(operation)
-
-        return (op_function2*fn_function_r).integrate
+    def get_overlap_func(self, op_function1, op_function2, orientation=None):
+        return _transformed_overlap(op_function2, op_function1, self._get_transformation_matrix(orientation))
 
     def apply_rotation(self, orientation):
         self._axis = orientation.apply(self._axis)

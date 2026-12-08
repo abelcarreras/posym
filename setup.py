@@ -24,6 +24,7 @@ else:
     integrals = Extension('posym.integrals',
                           extra_compile_args=['-std=c99', '-fopenmp'],
                           extra_link_args=['-lgomp'],
+                          define_macros=[('ENABLE_OPENMP', None)],
                           include_dirs=include_dirs_numpy,
                           sources=['c/integrals.c'])
 

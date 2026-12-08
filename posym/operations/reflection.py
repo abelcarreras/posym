@@ -1,6 +1,7 @@
 import numpy as np
 from posym.operations import Operation
 from posym.tools import standardize_vector
+from posym.basis import _transformed_overlap
 
 
 def cache_reflection(func):
@@ -158,16 +159,12 @@ class Reflection(Operation):
         operated_coor = np.dot(operation, coordinates.T).T
         return operated_coor[self.permutation]
 
-    def get_overlap_func(self, op_function1, op_function2, orientation=None):
-
+    def _get_transformation_matrix(self, orientation=None):
         rotated_axis = self._axis if orientation is None else orientation.apply(self._axis)
+        return reflection(rotated_axis)
 
-        operation = reflection(rotated_axis)
-
-        fn_function_r = op_function1.copy()
-        fn_function_r.apply_linear_transformation(operation)
-
-        return (op_function2*fn_function_r).integrate
+    def get_overlap_func(self, op_function1, op_function2, orientation=None):
+        return _transformed_overlap(op_function2, op_function1, self._get_transformation_matrix(orientation))
 
     def apply_rotation(self, orientation):
         self._axis = orientation.apply(self._axis)
