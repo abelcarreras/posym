@@ -3,6 +3,7 @@ from copy import deepcopy
 import math
 import itertools
 from posym.integrals import product_poly_coeff, gaussian_integral, gaussian_integral_2 # noqa
+from posym.integrals import _function_overlap, _primitive_overlap_matrix
 from scipy.special import comb
 
 
@@ -192,6 +193,66 @@ def simplify_poly_coeff(poly_coeff):
         return poly_coeff
 
     return poly_coeff[:-k, :-k, :-k]
+
+
+def _pack_primitives(primitives):
+    """
+    Pack a list of PrimitiveGaussian into the arrays used by the C overlap kernel
+    (posym.integrals._function_overlap and _primitive_overlap_matrix). Private API.
+
+    The polynomial of each primitive is stored as the list of its non-zero monomials
+    (the non-zero entries of poly_coeff), in compressed form: the monomials of
+    primitive i are exponents[offset[i]:offset[i+1]] and coefficients[offset[i]:offset[i+1]].
+
+    :param primitives: list of PrimitiveGaussian objects
+    :return: tuple (alpha, prefactor, center, offset, exponents, coefficients)
+    """
+    n = len(primitives)
+    alpha = np.empty(n)
+    prefactor = np.empty(n)
+    center = np.empty((n, 3))
+    offset = np.zeros(n + 1, dtype=np.int64)
+    exponents = []
+    coefficients = []
+
+    for i, primitive in enumerate(primitives):
+        alpha[i] = primitive.alpha
+        prefactor[i] = primitive.prefactor
+        center[i] = primitive.center
+        indices = np.nonzero(primitive.poly_coeff)
+        exponents.append(np.stack(indices, axis=1))
+        coefficients.append(primitive.poly_coeff[indices])
+        offset[i + 1] = offset[i] + len(indices[0])
+
+    if n > 0:
+        exponents = np.ascontiguousarray(np.concatenate(exponents), dtype=np.intc)
+        coefficients = np.ascontiguousarray(np.concatenate(coefficients), dtype=float)
+    else:
+        exponents = np.zeros((0, 3), dtype=np.intc)
+        coefficients = np.zeros(0)
+
+    return alpha, prefactor, center, offset, exponents, coefficients
+
+
+def _transformed_overlap(function_a, function_b, matrix):
+    """
+    Overlap <function_a | M function_b>, where M function_b is function_b transformed
+    by the orthogonal 3x3 matrix M, with the same convention as
+    BasisFunction.apply_linear_transformation. Equivalent to
+    (function_a * function_b.copy().apply_linear_transformation(M)).integrate,
+    computed in C without building the product. Private API.
+
+    :param function_a: BasisFunction
+    :param function_b: BasisFunction
+    :param matrix: 3x3 transformation matrix
+    :return: the overlap (float)
+    """
+    set_a = _pack_primitives(function_a.primitive_gaussians)
+    set_b = set_a if function_b is function_a else _pack_primitives(function_b.primitive_gaussians)
+
+    return _function_overlap(set_a, np.asarray(function_a.coefficients, dtype=float),
+                             set_b, np.asarray(function_b.coefficients, dtype=float),
+                             np.asarray(matrix, dtype=float))
 
 
 class PrimitiveGaussian:

@@ -1,5 +1,6 @@
 from posym.operations import Operation
 import numpy as np
+from posym.basis import _transformed_overlap
 
 
 class Identity(Operation):
@@ -37,8 +38,11 @@ class Identity(Operation):
     def get_operated_coordinates(self, coordinates, orientation=None):
         return np.array(coordinates)
 
+    def _get_transformation_matrix(self, orientation=None):
+        return np.identity(3)
+
     def get_overlap_func(self, op_function1, op_function2, orientation=None):
-        return (op_function1*op_function2).integrate
+        return _transformed_overlap(op_function2, op_function1, self._get_transformation_matrix(orientation))
 
     def get_measure_pos(self, coordinates, orientation=None, normalized=True):
         if normalized:
