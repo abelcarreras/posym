@@ -286,6 +286,11 @@ def get_basis_set_pyscf(pyscf_mol):
     """
     get list of basis functions (basis_set) from pyscf molecule object
 
+    Shells with a general contraction (several contracted functions that share the same
+    primitives, as in the cc-pVXZ basis sets) give one basis function per contraction,
+    in the same order as the pyscf atomic orbitals. Spherical (pure) s, p and d shells
+    are supported.
+
     :param pyscf_mol: pyscf molecule object
     :return: list of basis functions
     """
@@ -295,67 +300,62 @@ def get_basis_set_pyscf(pyscf_mol):
     basis_list = []
     for bas_id in range(pyscf_mol.nbas):
 
-        if pyscf_mol.bas_angular(bas_id) == 0:  # s
-            primitives = []
-            for prim_id, exponent in enumerate(pyscf_mol.bas_exp(bas_id)):
-                primitives.append(PrimitiveGaussian(alpha=exponent))
+        angular = pyscf_mol.bas_angular(bas_id)
+        exponents = pyscf_mol.bas_exp(bas_id)
+        center = pyscf_mol.bas_coord(bas_id)
+        label = '{}:{}'.format(pyscf_mol.atom_symbol(pyscf_mol.bas_atom(bas_id)), bf_names[angular])
 
-            basis_list.append(BasisFunction(primitives, pyscf_mol.bas_ctr_coeff(bas_id),
-                                                 center=pyscf_mol.bas_coord(bas_id),
-                                                 label='{}:{}'.format(pyscf_mol.atom_symbol(pyscf_mol.bas_atom(bas_id)),
-                                                                      bf_names[pyscf_mol.bas_angular(bas_id)]))
-                                   )
+        # contraction coefficients as (n_primitives, n_contractions)
+        shell_coefficients = np.array(pyscf_mol.bas_ctr_coeff(bas_id), dtype=float).reshape(len(exponents), -1)
 
-        elif pyscf_mol.bas_angular(bas_id) == 1:  # p
-            for l_set in [[1, 0, 0], [0, 1, 0], [0, 0, 1]]:
-                primitives = []
-                for prim_id, exponent in enumerate(pyscf_mol.bas_exp(bas_id)):
-                    primitives.append(PrimitiveGaussian(alpha=exponent, l=l_set))
+        # pyscf orders the functions of a shell by contraction, then by component
+        for coefficients in shell_coefficients.T:
 
+            if angular == 0:  # s
+                primitives = [PrimitiveGaussian(alpha=exponent) for exponent in exponents]
+                basis_list.append(BasisFunction(primitives, coefficients, center=center, label=label))
 
-                basis_list.append(BasisFunction(primitives, pyscf_mol.bas_ctr_coeff(bas_id),
-                                                     center=pyscf_mol.bas_coord(bas_id),
-                                                     label='{}:{}'.format(pyscf_mol.atom_symbol(pyscf_mol.bas_atom(bas_id)),
-                                                                          bf_names[pyscf_mol.bas_angular(bas_id)]))
-                                       )
+            elif angular == 1:  # p
+                for l_set in [[1, 0, 0], [0, 1, 0], [0, 0, 1]]:
+                    primitives = [PrimitiveGaussian(alpha=exponent, l=l_set) for exponent in exponents]
+                    basis_list.append(BasisFunction(primitives, coefficients, center=center, label=label))
 
-        elif pyscf_mol.bas_angular(bas_id) == 2:  # d
+            elif angular == 2:  # d
 
-            basis_list_temp = []
-            for l_set in [[2, 0, 0], [0, 2, 0], [0, 0, 2], [1, 1, 0], [1, 0, 1], [0, 1, 1]]:
-                primitives = []
-                for prim_id, exponent in enumerate(pyscf_mol.bas_exp(bas_id)):
-                    primitives.append(PrimitiveGaussian(alpha=exponent, l=l_set))
+                basis_list_temp = []
+                for l_set in [[2, 0, 0], [0, 2, 0], [0, 0, 2], [1, 1, 0], [1, 0, 1], [0, 1, 1]]:
+                    primitives = [PrimitiveGaussian(alpha=exponent, l=l_set) for exponent in exponents]
+                    basis_list_temp.append(BasisFunction(primitives, coefficients, center=center, label=label))
 
-                basis_list_temp.append(BasisFunction(primitives, pyscf_mol.bas_ctr_coeff(bas_id),
-                                                     center=pyscf_mol.bas_coord(bas_id),
-                                                     label='{}:{}'.format(pyscf_mol.atom_symbol(pyscf_mol.bas_atom(bas_id)),
-                                                                          bf_names[pyscf_mol.bas_angular(bas_id)])))
+                # d1 : xy
+                d1 = basis_list_temp[3]
+                basis_list.append(d1)
 
-            # d1 : xy
-            d1 = basis_list_temp[3]
-            basis_list.append(d1)
+                # d2 : yz
+                d2 = basis_list_temp[5]
+                basis_list.append(d2)
 
-            # d2 : yz
-            d2 = basis_list_temp[5]
-            basis_list.append(d2)
+                # d3 : 2*z2-x2-y2 (z^2?)
+                d3 = 2 * basis_list_temp[2] - basis_list_temp[0] - basis_list_temp[1]
+                norm = 1 / np.sqrt((d3 * d3).integrate)
+                basis_list.append(d3 * norm)
 
-            # d3 : 2*z2-x2-y2 (z^2?)
-            d3 = 2 * basis_list_temp[2] - basis_list_temp[0] - basis_list_temp[1]
-            norm = 1 / np.sqrt((d3 * d3).integrate)
-            basis_list.append(d3 * norm)
+                # d4 : xz
+                d4 = basis_list_temp[4]
+                basis_list.append(d4)
 
-            # d4 : xz
-            d4 = basis_list_temp[4]
-            basis_list.append(d4)
+                # d5 : x2-y2
+                d5 = basis_list_temp[0] - basis_list_temp[1]
+                norm = 1/np.sqrt((d5*d5).integrate)
+                basis_list.append(d5 * norm)
 
-            # d5 : x2-y2
-            d5 = basis_list_temp[0] - basis_list_temp[1]
-            norm = 1/np.sqrt((d5*d5).integrate)
-            basis_list.append(d5 * norm)
+            else:
+                raise Exception('Not implemented shell type with angular momentum:{}'.format(angular))
 
-        else:
-            raise Exception('Not implemented shell type with angular momentum:{}'.format(pyscf_mol.bas_angular(bas_id)))
+    n_pyscf = pyscf_mol.nao_nr()
+    if len(basis_list) != n_pyscf:
+        raise Exception('{} basis functions built but the pyscf molecule has {}. '
+                        'Only spherical basis functions are supported (cart=False)'.format(len(basis_list), n_pyscf))
 
     return basis_list
 

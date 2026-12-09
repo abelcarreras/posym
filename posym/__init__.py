@@ -51,8 +51,10 @@ def _orbital_overlap_matrices(orbitals, transformations):
             columns.append(index[key])
             values.append(coefficient)
 
+    # coefficients may also be stored as one-element arrays (e.g. orbitals built with older
+    # versions of get_basis_set_pyscf)
     coefficients = np.zeros((len(orbitals), len(primitives)))
-    np.add.at(coefficients, (rows, columns), values)
+    np.add.at(coefficients, (rows, columns), np.asarray(values, dtype=float).reshape(len(values)))
     packed = _pack_primitives(primitives)
 
     overlaps = []
